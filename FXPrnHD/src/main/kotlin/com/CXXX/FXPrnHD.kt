@@ -100,9 +100,10 @@ class Fxprnhd : MainAPI() {
         callback: (ExtractorLink) -> Unit
     ): Boolean {
 
-        val iframe = app.get(data).document.select("div.responsive-player iframe").attr("src")
+        val document = app.get(data).document
+        val iframe = document.select("div.responsive-player iframe").attr("src")
 
-        if (iframe.startsWith(mainUrl)) {
+        if (iframe.startsWith(mainUrl) && iframe.isNotBlank()) {
             val video = app.get(iframe, referer = data).document.select("video source").attr("src")
             callback.invoke(
                 newExtractorLink(
@@ -118,10 +119,37 @@ class Fxprnhd : MainAPI() {
                     )
                 }
             )
-        } else {
-            loadExtractor(iframe, "$mainUrl/", subtitleCallback, callback)
+            return true
         }
 
-        return true
+        if (iframe.isNotBlank()) {
+            return loadExtractor(iframe, "$mainUrl/", subtitleCallback, callback)
+        }
+
+        val jwvpRaw = document.selectFirst("[data-jwvp]")?.attr("data-jwvp")?.replace("\\/", "/")
+        if (!jwvpRaw.isNullOrBlank()) {
+            var found = false
+            for (match in Regex(""""file"\s*:\s*"([^"]+)"[^}]*?"type"\s*:\s*"([^"]+)"""").findAll(jwvpRaw)) {
+                val fileUrl = match.groupValues[1]
+                val fileType = match.groupValues[2].lowercase()
+                if (fileUrl.isBlank()) continue
+                val linkType = if (fileType == "hls" || fileUrl.contains(".m3u8")) ExtractorLinkType.M3U8 else INFER_TYPE
+                callback.invoke(
+                    newExtractorLink(
+                        source = this.name,
+                        name = this.name,
+                        url = fileUrl,
+                        type = linkType
+                    ) {
+                        this.referer = "$mainUrl/"
+                        this.quality = Qualities.Unknown.value
+                    }
+                )
+                found = true
+            }
+            if (found) return true
+        }
+
+        return false
     }
 }

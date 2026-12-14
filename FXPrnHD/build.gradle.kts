@@ -1,4 +1,4 @@
-version = 3
+version = 4
 
 cloudstream {
     authors     = listOf("Sora", "keyiflerolsun","ramio23", "phisher98")

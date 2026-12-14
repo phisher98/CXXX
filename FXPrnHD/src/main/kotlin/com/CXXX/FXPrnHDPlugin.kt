@@ -10,5 +10,6 @@ class FXPrnHDPlugin: Plugin() {
     override fun load(context: Context) {
         registerMainAPI(Fxprnhd())
         registerExtractorAPI(StreamTape())
+        registerExtractorAPI(WatchStreamUs())
     }
 }
